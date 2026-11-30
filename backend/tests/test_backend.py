@@ -78,6 +78,11 @@ class TestBackendConfig(unittest.TestCase):
             self.assertEqual(settings.GROQ_MODEL, "custom-groq-model-v2")
             self.assertEqual(settings.PORT, 9090)
 
+    def test_get_settings_returns_cached_singleton(self):
+        get_settings.cache_clear()
+        self.addCleanup(get_settings.cache_clear)
+        self.assertIs(get_settings(), get_settings())
+
 
 class TestGroqProvider(unittest.IsolatedAsyncioTestCase):
     def test_is_configured(self):
