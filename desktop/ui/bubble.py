@@ -559,7 +559,7 @@ class AssistantBubbleWindow(QWidget):
 
         self.adjust_window_height()
 
-    def show_no_selection(self, run_id: Optional[int] = None):
+    def show_no_selection(self, run_id: Optional[int] = None, shortcut_hint: Optional[str] = None):
         """Displays friendly prompt when no text was highlighted."""
         if run_id is not None and self._active_run_id is not None and run_id != self._active_run_id:
             return
@@ -567,6 +567,7 @@ class AssistantBubbleWindow(QWidget):
         self._resize_timer.stop()
         self._current_text = ""
         self._current_response = ""
+        hint = shortcut_hint or "Ctrl + Alt + Space"
 
         self.intent_badge.setVisible(False)
         self.loading_indicator.stop()
@@ -574,7 +575,7 @@ class AssistantBubbleWindow(QWidget):
         self.response_browser.setHtml(
             "<div style='color: #2563EB; font-weight: 700; font-size: 14px;'>No text selected</div>"
             "<div style='color: #4B5563; margin-top: 6px; font-size: 13px; line-height: 1.5;'>"
-            "Select text in any application and press <b>Ctrl + Alt + Space</b> to see an explanation or summary."
+            f"Select text in any application and press <b>{hint}</b> to see an explanation or summary."
             "</div>"
         )
         self.response_browser.setVisible(True)
