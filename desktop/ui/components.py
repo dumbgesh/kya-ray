@@ -11,7 +11,7 @@ Matched to reference design:
 
 from typing import Optional, Callable
 from PySide6.QtCore import Qt, Signal, QTimer, QRectF, QPointF, QSize
-from PySide6.QtGui import QPainter, QPen, QBrush, QColor, QFont, QFontMetrics
+from PySide6.QtGui import QPainter, QPainterPath, QPen, QBrush, QColor, QFont, QFontMetrics
 from PySide6.QtWidgets import (
     QFrame,
     QHBoxLayout,
@@ -34,7 +34,7 @@ class IntentBadge(QLabel):
         super().__init__("", parent)
         self.setObjectName("intentBadge")
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.setFixedHeight(22)
+        self.setFixedHeight(26)
         self._intent_raw = ""
         self.setVisible(False)
 
@@ -59,7 +59,7 @@ class IntentBadge(QLabel):
         font.setBold(True)
         fm = QFontMetrics(font)
         text_width = fm.horizontalAdvance(text)
-        return QSize(text_width + 20, 22)
+        return QSize(text_width + 26, 26)
 
     def paintEvent(self, event):
         painter = QPainter(self)
@@ -67,18 +67,18 @@ class IntentBadge(QLabel):
 
         rect = self.rect()
         # Draw pill background
-        painter.setPen(QPen(QColor("#D2E3FC"), 1))
-        painter.setBrush(QBrush(QColor("#EBF2FF")))
-        painter.drawRoundedRect(rect.adjusted(1, 1, -1, -1), 10, 10)
+        painter.setPen(QPen(QColor("#D6E4FF"), 1))
+        painter.setBrush(QBrush(QColor("#EDF3FF")))
+        painter.drawRoundedRect(rect.adjusted(1, 1, -1, -1), 12, 12)
 
         # Draw uppercase text matching reference
         display_text = (self._intent_raw or self.text()).upper()
         if display_text:
-            painter.setPen(QColor("#2563EB"))
+            painter.setPen(QColor("#0B4CC2"))
             font = self.font()
             font.setPixelSize(11)
             font.setBold(True)
-            font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 0.4)
+            font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, 0.5)
             painter.setFont(font)
             painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, display_text)
 
@@ -124,7 +124,7 @@ class CopyButton(QPushButton):
         self.setToolTip("Copy response")
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setProperty("copied", "false")
-        self.setFixedSize(32, 32)
+        self.setFixedSize(36, 36)
         self.get_text_callback = get_text_callback
         self._reset_timer = QTimer(self)
         self._reset_timer.setSingleShot(True)
@@ -169,16 +169,16 @@ class CopyButton(QPushButton):
             bg_color = QColor("#D1D5DB")
             border_color = QColor("#9CA3AF")
         elif is_hovered:
-            bg_color = QColor("#E5E7EB")
-            border_color = QColor("#D1D5DB")
+            bg_color = QColor("#E8EFFB")
+            border_color = QColor("#D1DDF5")
         else:
-            bg_color = QColor("#F3F4F6")
-            border_color = QColor("#E5E7EB")
+            bg_color = QColor("#F3F6FC")
+            border_color = QColor("#E1E8F5")
 
         rect = self.rect()
         painter.setPen(QPen(border_color, 1))
         painter.setBrush(QBrush(bg_color))
-        painter.drawRoundedRect(rect.adjusted(1, 1, -1, -1), 8, 8)
+        painter.drawRoundedRect(rect.adjusted(1, 1, -1, -1), 10, 10)
 
         if is_copied:
             # Draw green checkmark
@@ -191,56 +191,69 @@ class CopyButton(QPushButton):
             painter.drawLine(p1, p2)
             painter.drawLine(p2, p3)
         else:
-            # Draw copy icon (overlapping rounded rectangles)
+            # Draw copy icon (overlapping rounded rectangles) centered in 36x36
             icon_color = QColor("#4B5563")
-            painter.setPen(QPen(icon_color, 1.4))
+            painter.setPen(QPen(icon_color, 1.5))
             painter.setBrush(Qt.BrushStyle.NoBrush)
 
             # Rear rectangle
-            painter.drawRoundedRect(QRectF(13, 9, 10, 10), 2, 2)
+            painter.drawRoundedRect(QRectF(15, 11, 10, 10), 2, 2)
             # Front rectangle
             painter.setBrush(QBrush(bg_color))
-            painter.drawRoundedRect(QRectF(9, 13, 10, 10), 2, 2)
+            painter.drawRoundedRect(QRectF(11, 15, 10, 10), 2, 2)
 
 
 class ResizeGripHandle(QSizeGrip):
-    """Clean 32x32 drag/resize handle showing a 3x3 dot grid matching reference."""
+    """Unobtrusive corner resize grip preserving window resizing without visual clutter."""
 
     def __init__(self, parent: Optional[QWidget] = None):
         super().__init__(parent)
         self.setObjectName("gripHandle")
         self.setToolTip("Resize")
-        self.setFixedSize(32, 32)
+        self.setFixedSize(16, 16)
         self.setCursor(Qt.CursorShape.SizeFDiagCursor)
+
+    def paintEvent(self, event):
+        # Intentionally transparent to preserve the clean reference bottom-right corner
+        return
+
+
+class YellowAccentDivider(QWidget):
+    """Horizontal divider with the signature yellow angled corner accent on the left."""
+
+    def __init__(self, parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.setObjectName("yellowAccentDivider")
+        self.setFixedHeight(18)
 
     def paintEvent(self, event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
 
-        is_hovered = self.underMouse()
-        bg_color = QColor("#E5E7EB") if is_hovered else QColor("#F3F4F6")
-        border_color = QColor("#D1D5DB") if is_hovered else QColor("#E5E7EB")
+        w = self.width()
+        line_y = 3.0
 
-        rect = self.rect()
-        painter.setPen(QPen(border_color, 1))
-        painter.setBrush(QBrush(bg_color))
-        painter.drawRoundedRect(rect.adjusted(1, 1, -1, -1), 8, 8)
+        # Thin horizontal divider line
+        painter.setPen(QPen(QColor("#E5EAF3"), 1.0))
+        painter.drawLine(QPointF(0.0, line_y), QPointF(float(w), line_y))
 
-        # Draw 3x3 dots grid
-        dot_color = QColor("#8C93A0")
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(QBrush(dot_color))
+        # Yellow angled corner accent on the left
+        path = QPainterPath()
+        path.moveTo(28.0, line_y)
+        path.lineTo(10.0, line_y)
+        path.quadTo(7.0, line_y, 5.8, line_y + 3.0)
+        path.lineTo(1.5, 15.0)
 
-        center_x = rect.center().x()
-        center_y = rect.center().y()
-        spacing = 4
-        dot_radius = 1.25
-
-        for row in (-1, 0, 1):
-            for col in (-1, 0, 1):
-                dx = center_x + col * spacing
-                dy = center_y + row * spacing
-                painter.drawEllipse(QPointF(dx, dy), dot_radius, dot_radius)
+        pen = QPen(
+            QColor("#FFC107"),
+            3.0,
+            Qt.PenStyle.SolidLine,
+            Qt.PenCapStyle.RoundCap,
+            Qt.PenJoinStyle.RoundJoin,
+        )
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawPath(path)
 
 
 class LoadingIndicator(QLabel):
