@@ -169,7 +169,7 @@ class KyaRayApplication:
             self.open_setup_window(is_update=True)
 
     def _on_ui_no_selection(self, run_id: Optional[int]):
-        self.window.show_no_selection(run_id=run_id)
+        self.window.show_no_selection(run_id=run_id, shortcut_hint=self._get_active_shortcut())
         self.escape_listener.start()
 
     def _on_ui_dismiss(self):
@@ -318,19 +318,19 @@ class KyaRayApplication:
 
     def start(self, check_prereqs: bool = True):
         """Prints banner and starts the global hotkey listener and orchestrator."""
+        self.orchestrator.start(check_prereqs=check_prereqs)
+        active_shortcut = self._get_active_shortcut()
+
         print("=" * 60, flush=True)
         print(f"{APP_NAME} v{APP_VERSION} - Native Desktop Companion", flush=True)
         print("=" * 60, flush=True)
         print("Instructions:", flush=True)
-        print(f"  * Select text in any window and press {SHORTCUT_COMBINATION_NAME}.", flush=True)
+        print(f"  * Select text in any window and press {active_shortcut}.", flush=True)
         print("  * A floating panel displays a concise AI response.", flush=True)
         print("  * Drag anywhere on the header to reposition.", flush=True)
         print("  * Press Esc or click [X] to dismiss.", flush=True)
         print("  * Right-click the panel and choose 'Exit Kya-Ray' to quit.", flush=True)
         print("=" * 60 + "\n", flush=True)
-
-        self.orchestrator.start(check_prereqs=check_prereqs)
-        active_shortcut = self._get_active_shortcut()
         print(f"  * Active shortcut: {active_shortcut}", flush=True)
         self.check_first_launch_setup()
         self._write_readiness_handshake()
