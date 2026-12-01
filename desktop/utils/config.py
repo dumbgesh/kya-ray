@@ -4,8 +4,16 @@ Centralized Configuration and Constants for Kya-Ray Desktop.
 
 import ctypes
 import os
+from pathlib import Path
+import sys
 
 from desktop.version import APP_VERSION
+
+
+def get_asset_path(filename: str) -> Path:
+    """Resolves an asset path in both source and frozen PyInstaller environments."""
+    base_dir = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parent.parent.parent))
+    return base_dir / "assets" / filename
 
 # Application Metadata
 APP_NAME = "Kya-Ray"
@@ -43,13 +51,13 @@ BACKEND_HEALTH_URL = f"{BACKEND_BASE_URL}/health"
 SHORTCUT_COMBINATION_NAME = "Ctrl + Alt + Space"
 
 # UI Geometry & Layout Limits
-DEFAULT_WINDOW_WIDTH = 620
-DEFAULT_WINDOW_HEIGHT = 340
-MIN_WINDOW_WIDTH = 380
-MIN_WINDOW_HEIGHT = 200
-MAX_WINDOW_WIDTH = 900
-MAX_WINDOW_HEIGHT = 650
-PANEL_CORNER_RADIUS = 12
+DEFAULT_WINDOW_WIDTH = 806
+DEFAULT_WINDOW_HEIGHT = 438
+MIN_WINDOW_WIDTH = 420
+MIN_WINDOW_HEIGHT = 240
+MAX_WINDOW_WIDTH = 1040
+MAX_WINDOW_HEIGHT = 760
+PANEL_CORNER_RADIUS = 18
 
 # Minimal Light Theme Color Palette
 LIGHT_THEME = {
