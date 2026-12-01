@@ -273,3 +273,141 @@ class LoadingIndicator(QLabel):
         dots = ["Thinking.", "Thinking..", "Thinking..."]
         self.setText(dots[self._step % len(dots)])
         self._step += 1
+
+
+class KeySequenceRecorder(QPushButton):
+    """
+    Reusable button-style shortcut recorder widget.
+    Click to begin recording, then press a modifier + primary key combination.
+    Ignores key auto-repeat, cancels on Esc, and emits shortcut_recorded or validation_error.
+    """
+
+    shortcut_recorded = Signal(str)
+    validation_error = Signal(str)
+
+    def __init__(self, initial_shortcut: str = "Ctrl + Alt + Space", parent: Optional[QWidget] = None):
+        super().__init__(parent)
+        self.setObjectName("keySequenceRecorder")
+        self.setCheckable(False)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setMinimumHeight(38)
+
+        self._current_shortcut = initial_shortcut
+        self._recording = False
+        self._update_display()
+        self.clicked.connect(self.start_recording)
+
+    @property
+    def current_shortcut(self) -> str:
+        return self._current_shortcut
+
+    @property
+    def is_recording(self) -> bool:
+        return self._recording
+
+    def set_shortcut(self, shortcut: str):
+        """Sets the displayed normalized shortcut and exits recording mode."""
+        self._current_shortcut = shortcut
+        self._recording = False
+        self._update_display()
+
+    def start_recording(self):
+        """Enters interactive key-recording state."""
+        self._recording = True
+        self.setFocus(Qt.FocusReason.MouseFocusReason)
+        self._update_display()
+
+    def cancel_recording(self):
+        """Cancels recording and restores the previously displayed shortcut."""
+        self._recording = False
+        self._update_display()
+
+    def _update_display(self):
+        if self._recording:
+            self.setText("Press shortcut keys... (Esc to cancel)")
+            self.setStyleSheet(
+                "QPushButton#keySequenceRecorder {"
+                "  background-color: #EBF2FF;"
+                "  border: 1.5px solid #2563EB;"
+                "  border-radius: 8px;"
+                "  color: #2563EB;"
+                "  font-size: 13px;"
+                "  font-weight: 600;"
+                "  padding: 8px 12px;"
+                "  text-align: left;"
+                "}"
+            )
+        else:
+            self.setText(self._current_shortcut)
+            self.setStyleSheet(
+                "QPushButton#keySequenceRecorder {"
+                "  background-color: #F8F9FA;"
+                "  border: 1px solid #E2E4E9;"
+                "  border-radius: 8px;"
+                "  color: #1F242F;"
+                "  font-size: 13px;"
+                "  font-weight: 600;"
+                "  padding: 8px 12px;"
+                "  text-align: left;"
+                "}"
+                "QPushButton#keySequenceRecorder:hover {"
+                "  border-color: #2563EB;"
+                "  background-color: #FFFFFF;"
+                "}"
+            )
+
+    def keyPressEvent(self, event):
+        if not self._recording:
+            super().keyPressEvent(event)
+            return
+
+        if event.isAutoRepeat():
+            event.accept()
+            return
+
+        qt_key = event.key()
+        if qt_key == int(Qt.Key.Key_Escape):
+            self.cancel_recording()
+            event.accept()
+            return
+
+        # Ignore standalone modifier presses until a primary key is pressed
+        pure_modifiers = {
+            int(Qt.Key.Key_Control),
+            int(Qt.Key.Key_Shift),
+            int(Qt.Key.Key_Alt),
+            int(Qt.Key.Key_AltGr),
+            int(Qt.Key.Key_Meta),
+        }
+        if qt_key in pure_modifiers:
+            event.accept()
+            return
+
+        from desktop.core.shortcut import ShortcutValidationError, shortcut_from_qt_key
+
+        try:
+            spec = shortcut_from_qt_key(
+                qt_key=qt_key,
+                qt_modifiers_int=int(event.modifiers().value),
+                native_vk=int(event.nativeVirtualKey() or 0),
+            )
+            self._current_shortcut = spec.display_name
+            self._recording = False
+            self._update_display()
+            self.shortcut_recorded.emit(spec.display_name)
+        except ShortcutValidationError as exc:
+            self.validation_error.emit(str(exc))
+
+        event.accept()
+
+    def keyReleaseEvent(self, event):
+        if self._recording:
+            event.accept()
+            return
+        super().keyReleaseEvent(event)
+
+    def focusOutEvent(self, event):
+        if self._recording:
+            self.cancel_recording()
+        super().focusOutEvent(event)
