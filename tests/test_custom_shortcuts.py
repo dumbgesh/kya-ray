@@ -499,6 +499,38 @@ class TestRemediationCoverage(unittest.TestCase):
         window.deleteLater()
         app.processEvents()
 
+    def test_start_banner_and_no_selection_use_configured_shortcut(self):
+        import io
+        from contextlib import redirect_stdout
+
+        for shortcut in ("Ctrl + Shift + K", DEFAULT_SHORTCUT_STRING):
+            with self.subTest(shortcut=shortcut):
+                mock_orch = MagicMock(spec=AppOrchestrator)
+                mock_orch.get_active_shortcut.return_value = shortcut
+                window = AssistantBubbleWindow()
+                app_mgr = KyaRayApplication(qapp=app, orchestrator=mock_orch, window=window)
+
+                buf = io.StringIO()
+                with patch.object(app_mgr, "check_first_launch_setup", return_value=False), \
+                     patch("desktop.app.QTimer.singleShot"), \
+                     redirect_stdout(buf):
+                    app_mgr.start(check_prereqs=False)
+
+                banner = buf.getvalue()
+                self.assertIn(f"Select text in any window and press {shortcut}.", banner)
+                if shortcut != DEFAULT_SHORTCUT_STRING:
+                    self.assertNotIn(DEFAULT_SHORTCUT_STRING, banner)
+
+                app_mgr._on_ui_no_selection(run_id=1)
+                html = window.response_browser.toHtml()
+                self.assertIn(shortcut, html)
+                if shortcut != DEFAULT_SHORTCUT_STRING:
+                    self.assertNotIn(DEFAULT_SHORTCUT_STRING, html)
+
+                app_mgr.shutdown()
+                window.deleteLater()
+                app.processEvents()
+
 
 if __name__ == "__main__":
     unittest.main()
