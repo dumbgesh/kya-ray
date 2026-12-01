@@ -18,7 +18,7 @@ import sys
 from typing import Optional
 
 from PySide6.QtCore import QPoint, QSize, Qt, Signal, QTimer
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QKeySequence, QShortcut
+from PySide6.QtGui import QColor, QFont, QGuiApplication, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -37,12 +37,14 @@ from desktop.ui.components import (
     IntentBadge,
     LoadingIndicator,
     ResizeGripHandle,
+    YellowAccentDivider,
 )
 from desktop.ui.styles import LIGHT_THEME_QSS, PALETTE
 from desktop.utils.config import (
     DEFAULT_WINDOW_HEIGHT,
     DEFAULT_WINDOW_WIDTH,
     MAX_WINDOW_HEIGHT,
+    get_asset_path,
     MAX_WINDOW_WIDTH,
     MIN_WINDOW_HEIGHT,
     MIN_WINDOW_WIDTH,
@@ -51,10 +53,10 @@ from desktop.utils.config import (
 
 BROWSER_DEFAULT_STYLESHEET = """
 body, p {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 13.5px;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
     line-height: 1.55;
-    color: #374151;
+    color: #1F2937;
     margin-top: 0px;
     margin-bottom: 8px;
     padding: 0px;
@@ -192,8 +194,8 @@ class AssistantBubbleWindow(QWidget):
         self._resize_timer.timeout.connect(self.adjust_window_height)
 
         self._setup_ui()
-        self.resize(DEFAULT_WINDOW_WIDTH, 230)
-        self.setMinimumSize(MIN_WINDOW_WIDTH, 200)
+        self.resize(DEFAULT_WINDOW_WIDTH, DEFAULT_WINDOW_HEIGHT)
+        self.setMinimumSize(MIN_WINDOW_WIDTH, 240)
 
         # Escape and Ctrl+W shortcuts
         self._esc_shortcut = QShortcut(QKeySequence(Qt.Key.Key_Escape), self)
@@ -202,32 +204,49 @@ class AssistantBubbleWindow(QWidget):
         self._close_shortcut = QShortcut(QKeySequence("Ctrl+W"), self)
         self._close_shortcut.activated.connect(self.dismiss)
 
+    @staticmethod
+    def _load_scaled_logo(filename: str, target_height: int) -> QPixmap:
+        """Loads a transparent branding PNG scaled proportionally for HiDPI displays."""
+        path = get_asset_path(filename)
+        if not path.exists():
+            return QPixmap()
+        pm = QPixmap(str(path))
+        if pm.isNull():
+            return QPixmap()
+        dpr = QGuiApplication.primaryScreen().devicePixelRatio() if QGuiApplication.primaryScreen() else 1.0
+        dpr = max(1.0, float(dpr))
+        scaled = pm.scaledToHeight(
+            int(round(target_height * dpr)),
+            Qt.TransformationMode.SmoothTransformation,
+        )
+        scaled.setDevicePixelRatio(dpr)
+        return scaled
+
     def _setup_ui(self):
-        # Outer transparent layout accommodating the drop shadow
+        # Outer transparent layout accommodating the soft blue-tinted outer glow
         outer_layout = QVBoxLayout(self)
-        outer_layout.setContentsMargins(8, 8, 8, 8)
+        outer_layout.setContentsMargins(28, 28, 28, 28)
         outer_layout.setSpacing(0)
 
-        # 1. Outer Container Frame (Light grey #F0F1F4, rounded corners 16px)
+        # 1. Single translucent-white rounded card matching final-ui.png
         self.container = QFrame(self)
         self.container.setObjectName("containerFrame")
 
-        # Soft floating elevation drop shadow
+        # Soft blue-tinted floating elevation shadow/glow
         shadow = QGraphicsDropShadowEffect(self.container)
-        shadow.setBlurRadius(20)
-        shadow.setColor(QColor(0, 0, 0, 35))
-        shadow.setOffset(0, 4)
+        shadow.setBlurRadius(28)
+        shadow.setColor(QColor(64, 118, 235, 65))
+        shadow.setOffset(0, 6)
         self.container.setGraphicsEffect(shadow)
 
         outer_container_layout = QVBoxLayout(self.container)
-        outer_container_layout.setContentsMargins(12, 12, 12, 12)
+        outer_container_layout.setContentsMargins(0, 0, 0, 0)
         outer_container_layout.setSpacing(0)
 
-        # 2. Inner Content Card (Pure white #FFFFFF, subtle border #E2E4E9, rounded corners 12px)
+        # 2. Transparent inner wrapper preserving objectName compatibility
         self.inner_card = QFrame(self.container)
         self.inner_card.setObjectName("innerCard")
 
-        # Vertical layout with 0 margins so dividers can span edge-to-edge
         card_layout = QVBoxLayout(self.inner_card)
         card_layout.setContentsMargins(0, 0, 0, 0)
         card_layout.setSpacing(0)
@@ -236,11 +255,25 @@ class AssistantBubbleWindow(QWidget):
         self.header_frame = QFrame(self.inner_card)
         self.header_frame.setObjectName("headerBar")
         header_layout = QHBoxLayout(self.header_frame)
-        header_layout.setContentsMargins(20, 14, 20, 10)
-        header_layout.setSpacing(8)
+        header_layout.setContentsMargins(26, 16, 22, 12)
+        header_layout.setSpacing(10)
 
-        self.title_label = QLabel("Kya-Ray", self.header_frame)
-        self.title_label.setObjectName("titleLabel")
+        self.logo_symbol_label = QLabel(self.header_frame)
+        self.logo_symbol_label.setObjectName("logoSymbolLabel")
+        symbol_pm = self._load_scaled_logo("logo-symbol.png", 28)
+        if not symbol_pm.isNull():
+            self.logo_symbol_label.setPixmap(symbol_pm)
+
+        self.logo_wordmark_label = QLabel(self.header_frame)
+        self.logo_wordmark_label.setObjectName("logoWordmarkLabel")
+        wordmark_pm = self._load_scaled_logo("logo-wordmark.png", 20)
+        if not wordmark_pm.isNull():
+            self.logo_wordmark_label.setPixmap(wordmark_pm)
+        else:
+            self.logo_wordmark_label.setText("Kya-Ray")
+
+        # Backward-compatibility alias for tests expecting title_label
+        self.title_label = self.logo_wordmark_label
 
         self.intent_badge = IntentBadge(self.header_frame)
 
@@ -256,23 +289,30 @@ class AssistantBubbleWindow(QWidget):
         self.close_btn.setCursor(Qt.CursorShape.PointingHandCursor)
         self.close_btn.clicked.connect(self.dismiss)
 
-        header_layout.addWidget(self.title_label)
+        header_layout.addWidget(self.logo_symbol_label)
+        header_layout.addWidget(self.logo_wordmark_label)
         header_layout.addStretch()
         header_layout.addWidget(self.intent_badge)
+        header_layout.addSpacing(6)
         header_layout.addWidget(self.minimize_btn)
         header_layout.addWidget(self.close_btn)
         card_layout.addWidget(self.header_frame)
 
-        # Top Horizontal Divider (spans edge-to-edge of inner card)
-        header_divider = QFrame(self.inner_card)
+        # Top Horizontal Divider (inset to align with content margins)
+        top_div_wrap = QWidget(self.inner_card)
+        top_div_layout = QHBoxLayout(top_div_wrap)
+        top_div_layout.setContentsMargins(26, 0, 26, 0)
+        top_div_layout.setSpacing(0)
+        header_divider = QFrame(top_div_wrap)
         header_divider.setObjectName("divider")
         header_divider.setFixedHeight(1)
-        card_layout.addWidget(header_divider)
+        top_div_layout.addWidget(header_divider)
+        card_layout.addWidget(top_div_wrap)
 
         # --- Central Response Section ---
         self.content_container = QWidget(self.inner_card)
         content_layout = QVBoxLayout(self.content_container)
-        content_layout.setContentsMargins(20, 14, 20, 14)
+        content_layout.setContentsMargins(26, 18, 26, 16)
         content_layout.setSpacing(0)
 
         # Loading State
@@ -295,21 +335,25 @@ class AssistantBubbleWindow(QWidget):
 
         card_layout.addWidget(self.content_container, stretch=1)
 
-        # Bottom Horizontal Divider (spans edge-to-edge of inner card)
-        footer_divider = QFrame(self.inner_card)
-        footer_divider.setObjectName("divider")
-        footer_divider.setFixedHeight(1)
-        card_layout.addWidget(footer_divider)
+        # Bottom Horizontal Divider with left yellow angled accent
+        bottom_div_wrap = QWidget(self.inner_card)
+        bottom_div_layout = QHBoxLayout(bottom_div_wrap)
+        bottom_div_layout.setContentsMargins(26, 0, 26, 0)
+        bottom_div_layout.setSpacing(0)
+        self.bottom_accent_divider = YellowAccentDivider(bottom_div_wrap)
+        bottom_div_layout.addWidget(self.bottom_accent_divider)
+        card_layout.addWidget(bottom_div_wrap)
 
         # --- Footer Section ---
         self.footer_frame = QFrame(self.inner_card)
         self.footer_frame.setObjectName("footerBar")
         footer_layout = QHBoxLayout(self.footer_frame)
-        footer_layout.setContentsMargins(20, 10, 20, 14)
-        footer_layout.setSpacing(8)
+        footer_layout.setContentsMargins(26, 0, 6, 18)
+        footer_layout.setSpacing(4)
 
         self.status_label = QLabel("Ready when you are.", self.footer_frame)
         self.status_label.setObjectName("statusLabel")
+        self.status_label.setVisible(False)
         self.hint_label = self.status_label  # Backward-compatibility alias
 
         self.copy_btn = CopyButton(get_text_callback=self.get_response_text, parent=self.footer_frame)
@@ -318,7 +362,7 @@ class AssistantBubbleWindow(QWidget):
         footer_layout.addWidget(self.status_label)
         footer_layout.addStretch()
         footer_layout.addWidget(self.copy_btn)
-        footer_layout.addWidget(self.size_grip)
+        footer_layout.addWidget(self.size_grip, alignment=Qt.AlignmentFlag.AlignBottom)
         card_layout.addWidget(self.footer_frame)
 
         outer_container_layout.addWidget(self.inner_card)
@@ -355,28 +399,26 @@ class AssistantBubbleWindow(QWidget):
         else:
             max_window_h = 650
 
-        min_window_h = 220
+        min_window_h = 340
 
         # Calculate rendered content height
         if self.loading_indicator.isVisible():
-            content_h = max(36, self.loading_indicator.sizeHint().height())
+            content_h = max(40, self.loading_indicator.sizeHint().height())
         else:
             doc = self.response_browser.document()
             vp_w = self.response_browser.viewport().width() if self.response_browser.viewport() else 0
             if vp_w < 50:
-                vp_w = self.width() - 80  # total horizontal padding: 16 + 24 + 40
+                vp_w = self.width() - 108  # outer margins (56) + content margins (52)
             doc.setTextWidth(vp_w)
             content_h = int(doc.documentLayout().documentSize().height())
 
         # Exact chrome overhead from components:
-        # Header (margins 24 + height ~24 = ~48)
-        header_h = self.header_frame.sizeHint().height() if hasattr(self, "header_frame") else 48
-        # Footer (margins 24 + button 32 = ~56)
+        header_h = self.header_frame.sizeHint().height() if hasattr(self, "header_frame") else 56
         footer_h = self.footer_frame.sizeHint().height() if hasattr(self, "footer_frame") else 56
-        # Dividers (1 + 1 = 2) + Content padding (14 + 14 = 28) + Outer card margins (12 + 12 = 24) + Outer layout margins (8 + 8 = 16)
-        overhead = header_h + footer_h + 2 + 28 + 24 + 16
+        # Top divider (1) + bottom accent divider (18) + content padding (18 + 16 = 34) + outer margins (28 + 28 = 56)
+        overhead = header_h + footer_h + 1 + 18 + 34 + 56
 
-        target_h = overhead + content_h + 16
+        target_h = overhead + content_h + 24
         clamped_h = max(min_window_h, min(target_h, max_window_h))
 
         # Only resize if height difference is meaningful (>= 4px) to avoid jitter
