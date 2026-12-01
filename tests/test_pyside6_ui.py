@@ -223,6 +223,34 @@ class TestAssistantBubbleWindow(unittest.TestCase):
         self.window.mouseReleaseEvent(release_event)
         self.assertTrue(self.window._drag_pos.isNull())
 
+    def test_branding_assets_yellow_divider_and_scrolling(self):
+        # Official symbol and wordmark loaded as image pixmaps
+        self.assertFalse(self.window.logo_symbol_label.pixmap().isNull())
+        self.assertFalse(self.window.logo_wordmark_label.pixmap().isNull())
+        self.assertIsNotNone(self.window.bottom_accent_divider)
+
+        # Long response scrolls without clipping and respects height cap
+        long_text = " ".join(["Kya-Ray scrolling verification paragraph."] * 120)
+        self.window.show_explanation("Long input", long_text, intent="-explain", run_id=99)
+        app.processEvents()
+        self.assertTrue(self.window.response_browser.isVisible())
+        self.assertLessEqual(self.window.height(), 900)
+        self.assertGreater(
+            self.window.response_browser.verticalScrollBar().maximum(),
+            0,
+        )
+
+        # App icon configured on QApplication
+        from desktop.app import KyaRayApplication
+        from desktop.core.orchestrator import AppOrchestrator
+        from unittest.mock import MagicMock
+
+        mock_orch = MagicMock(spec=AppOrchestrator)
+        app_mgr = KyaRayApplication(qapp=app, orchestrator=mock_orch, window=self.window)
+        self.assertFalse(app.windowIcon().isNull())
+        self.assertFalse(self.window.windowIcon().isNull())
+        app_mgr.shutdown()
+
 
 if __name__ == "__main__":
     unittest.main()
