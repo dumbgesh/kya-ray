@@ -7,7 +7,7 @@ from PySide6.QtWidgets import QApplication
 from desktop.ui.bubble import AssistantBubbleWindow
 from desktop.app import KyaRayApplication
 from desktop.core.orchestrator import AppOrchestrator
-from desktop.core.hotkey import HotkeyListener
+from desktop.core.hotkey import HotkeyManager, WM_HOTKEY
 
 # Initialize QApplication once for Qt widget tests
 qapp = QApplication.instance() or QApplication([])
@@ -156,68 +156,69 @@ class TestHotkeyReliability(unittest.TestCase):
     """
 
     def test_hotkey_repeated_activations(self):
-        """Sequential Ctrl + Alt + Space triggers must increment run_counter."""
+        """Sequential WM_HOTKEY triggers must increment run_counter."""
+        import ctypes
+        from ctypes import wintypes
+
+        class _MockUser32:
+            def RegisterHotKey(self, hwnd, hid, mods, vk):
+                return 1
+
+            def UnregisterHotKey(self, hwnd, hid):
+                return 1
+
         triggers = []
-        listener = HotkeyListener(on_trigger=lambda rid: triggers.append(rid))
+        mgr = HotkeyManager(
+            on_trigger=lambda rid: triggers.append(rid),
+            qapp=qapp,
+            user32_dll=_MockUser32(),
+        )
+        ok, _ = mgr.start("Ctrl + Alt + Space")
+        self.assertTrue(ok)
 
-        from pynput import keyboard
+        msg = wintypes.MSG()
+        msg.hWnd = mgr._hwnd
+        msg.message = WM_HOTKEY
+        msg.wParam = mgr._active_id
+        msg.lParam = 0
 
-        # Press Ctrl + Alt + Space
-        listener._on_press(keyboard.Key.ctrl_l)
-        listener._on_press(keyboard.Key.alt_l)
-        listener._on_press(keyboard.Key.space)
-        self.assertEqual(triggers, [1])
-
-        # Release Space, press Space again (still holding Ctrl + Alt)
-        listener._on_release(keyboard.Key.space)
-        listener._on_press(keyboard.Key.space)
+        mgr._event_filter.nativeEventFilter(b"windows_generic_MSG", ctypes.addressof(msg))
+        mgr._event_filter.nativeEventFilter(b"windows_generic_MSG", ctypes.addressof(msg))
         self.assertEqual(triggers, [1, 2])
+        mgr.stop()
 
-        # Full release
-        listener._on_release(keyboard.Key.ctrl_l)
-        listener._on_release(keyboard.Key.alt_l)
-        listener._on_release(keyboard.Key.space)
-        self.assertEqual(len(listener.pressed_keys), 0)
+    def test_mismatched_hotkey_id_ignored(self):
+        """WM_HOTKEY messages for an unknown or stale ID must not trigger."""
+        import ctypes
+        from ctypes import wintypes
 
-    def test_stuck_modifiers_purged_on_isolated_space_press(self):
-        """If modifiers were left in pressed_keys but physically released, pressing Space must not trigger."""
-        from unittest.mock import MagicMock
+        class _MockUser32:
+            def RegisterHotKey(self, hwnd, hid, mods, vk):
+                return 1
+
+            def UnregisterHotKey(self, hwnd, hid):
+                return 1
+
         triggers = []
-        listener = HotkeyListener(on_trigger=lambda rid: triggers.append(rid))
-        # Simulate active live listener
-        listener._listener = MagicMock(is_alive=lambda: True)
+        mgr = HotkeyManager(
+            on_trigger=lambda rid: triggers.append(rid),
+            qapp=qapp,
+            user32_dll=_MockUser32(),
+        )
+        mgr.start("Ctrl + Alt + Space")
 
-        from pynput import keyboard
+        msg = wintypes.MSG()
+        msg.hWnd = mgr._hwnd
+        msg.message = WM_HOTKEY
+        msg.wParam = 99999
+        msg.lParam = 0
 
-        # Simulate orphaned modifier keys stuck in set (e.g. from lost OS release event)
-        listener.pressed_keys.add(keyboard.Key.ctrl_l)
-        listener.pressed_keys.add(keyboard.Key.alt_l)
-
-        # On non-interactive test runner, GetAsyncKeyState returns False for Ctrl/Alt
-        # User subsequently presses Space alone while typing in another app
-        listener._on_press(keyboard.Key.space)
-
-        # Verified: Hotkey did NOT trigger because physical modifier state was not down
+        handled, _ = mgr._event_filter.nativeEventFilter(
+            b"windows_generic_MSG", ctypes.addressof(msg)
+        )
+        self.assertTrue(handled)
         self.assertEqual(triggers, [])
-        # Verified: Orphaned modifier keys were cleaned up from tracking
-        self.assertNotIn(keyboard.Key.ctrl_l, listener.pressed_keys)
-        self.assertNotIn(keyboard.Key.alt_l, listener.pressed_keys)
-
-    def test_esc_resets_hotkey_state(self):
-        """Pressing Esc must reset all pressed keys and unlatch shortcut state."""
-        dismissals = []
-        listener = HotkeyListener(on_dismiss=lambda: dismissals.append(True))
-        from pynput import keyboard
-
-        listener.pressed_keys.add(keyboard.Key.ctrl_l)
-        listener.pressed_keys.add(keyboard.Key.alt_l)
-        listener.shortcut_triggered = True
-
-        listener._on_release(keyboard.Key.esc)
-
-        self.assertEqual(len(dismissals), 1)
-        self.assertEqual(len(listener.pressed_keys), 0)
-        self.assertFalse(listener.shortcut_triggered)
+        mgr.stop()
 
 
 class TestClipboardReliability(unittest.TestCase):
