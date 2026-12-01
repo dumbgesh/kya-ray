@@ -9,13 +9,14 @@ Coordinates:
 """
 
 import threading
-from typing import Any, Callable, Optional, Union
+from typing import Any, Callable, Optional, Tuple, Union
 
 from desktop.ai.backend_client import BackendClient
 from desktop.ai.client import OllamaClient
 from desktop.core.capture import SelectionCapture
-from desktop.core.hotkey import HotkeyListener
+from desktop.core.hotkey import HotkeyManager
 from desktop.core.intents import infer_intent
+from desktop.utils.preferences import PreferencesManager
 
 
 class AppOrchestrator:
@@ -28,7 +29,8 @@ class AppOrchestrator:
         self,
         ai_client: Optional[Union[BackendClient, OllamaClient]] = None,
         capture: Optional[SelectionCapture] = None,
-        hotkey_listener: Optional[HotkeyListener] = None,
+        hotkey_manager: Optional[HotkeyManager] = None,
+        preferences: Optional[PreferencesManager] = None,
         on_generating: Optional[Callable[[str, str, Optional[int]], None]] = None,
         on_chunk: Optional[Callable[[str, Optional[int]], None]] = None,
         on_explanation: Optional[Callable[[str, str, str, Optional[int]], None]] = None,
@@ -62,9 +64,25 @@ class AppOrchestrator:
         self._cancel_lock = threading.Lock()
         self._active_cancel_event: Optional[threading.Event] = None
 
-        self.hotkey_listener = hotkey_listener or HotkeyListener(
+        self.preferences = preferences or PreferencesManager()
+        self.hotkey_manager = hotkey_manager or HotkeyManager(
             on_trigger=self._handle_hotkey_trigger,
-            on_dismiss=self._handle_hotkey_dismiss,
+        )
+
+    @property
+    def hotkey_listener(self) -> HotkeyManager:
+        """Backward-compatible alias for hotkey_manager."""
+        return self.hotkey_manager
+
+    def get_active_shortcut(self) -> str:
+        """Returns the currently active shortcut or configured preference."""
+        return self.hotkey_manager.active_shortcut or self.preferences.get_shortcut()
+
+    def rebind_shortcut(self, shortcut_text: str) -> Tuple[bool, str]:
+        """Atomically updates the global shortcut and persists it on success."""
+        return self.hotkey_manager.rebind(
+            shortcut_text,
+            persist_fn=self.preferences.set_shortcut,
         )
 
     def _handle_hotkey_trigger(self, run_id: int):
@@ -83,12 +101,10 @@ class AppOrchestrator:
         ).start()
 
     def _handle_hotkey_dismiss(self):
-        """Dispatched from HotkeyListener or UI when Esc is pressed."""
+        """Dispatched when Esc is pressed or the bubble is dismissed."""
         with self._cancel_lock:
             if self._active_cancel_event:
                 self._active_cancel_event.set()
-        if hasattr(self.hotkey_listener, "reset"):
-            self.hotkey_listener.reset()
         if self.on_dismiss:
             self.on_dismiss()
 
@@ -285,7 +301,7 @@ class AppOrchestrator:
         threading.Thread(target=_check, daemon=True, name="kya-ray-prereq-check").start()
 
     def start(self, check_prereqs: bool = True):
-        """Starts the backend manager (if applicable), hotkey listener and prerequisite check."""
+        """Starts the backend manager (if applicable), hotkey manager and prerequisite check."""
         if check_prereqs and self.backend_manager:
             def _ensure_backend():
                 ok, msg = self.backend_manager.ensure_running()
@@ -296,14 +312,20 @@ class AppOrchestrator:
             threading.Thread(target=_ensure_backend, daemon=True, name="kya-ray-backend-ensure").start()
         elif check_prereqs:
             self.run_prerequisite_check()
-        self.hotkey_listener.start()
+
+        shortcut = self.preferences.get_shortcut()
+        ok, err_msg = self.hotkey_manager.start(shortcut)
+        if not ok:
+            print(f"[Warning] Global shortcut registration failed: {err_msg}", flush=True)
+            if self.on_startup_notice:
+                self.on_startup_notice("hotkey_conflict", err_msg)
 
     def stop(self):
-        """Stops the hotkey listener, cancels active requests, closes client sockets, and stops owned backend."""
+        """Stops the hotkey manager, cancels active requests, closes client sockets, and stops owned backend."""
         with self._cancel_lock:
             if self._active_cancel_event:
                 self._active_cancel_event.set()
-        self.hotkey_listener.stop()
+        self.hotkey_manager.stop()
         if hasattr(self.ai_client, "close"):
             try:
                 self.ai_client.close()
