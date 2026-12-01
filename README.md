@@ -37,12 +37,15 @@ Just select what you're working with. Kya-Ray figures out the kind of help you n
 
 | Action | Control |
 | :--- | :--- |
-| **Open Kya-Ray** | Highlight text + `Ctrl + Alt + Space` |
+| **Open Kya-Ray** | Highlight text + `Ctrl + Alt + Space` (default, customizable) |
+| **Customize shortcut** | Right-click the assistant window $\to$ *Shortcut Settings...* |
 | **Dismiss** | `Esc` |
 | **Copy response** | `Ctrl + C` (when window is focused) or click `Copy` |
 | **Move window** | Click and drag the window |
 | **Context menu** | Right-click the assistant window |
 | **Exit** | Right-click $\to$ *Exit Kya-Ray* |
+
+To change your global shortcut, right-click the assistant window and choose **Shortcut Settings...**, click the shortcut box to record a new modifier + key combination, and click **Apply Shortcut**. Click **Restore Default** at any time to reset back to `Ctrl + Alt + Space`. Your shortcut preference is saved in `%LOCALAPPDATA%\Kya-Ray\preferences.json`.
 
 ---
 
