@@ -18,8 +18,10 @@ from PySide6.QtCore import QObject, QTimer, Signal
 from PySide6.QtGui import QGuiApplication
 from PySide6.QtWidgets import QApplication
 
+from desktop.core.hotkey import EscapeDismissListener
 from desktop.core.orchestrator import AppOrchestrator
 from desktop.ui.bubble import AssistantBubbleWindow
+from desktop.ui.settings_window import SettingsWindow
 from desktop.ui.setup_window import ApiKeySetupWindow
 from desktop.ui.update_controller import UpdateController
 from desktop.ui.update_window import UpdateWindow
@@ -62,6 +64,7 @@ class KyaRayApplication:
         self.bridge = AppSignalBridge()
         self.window = window or AssistantBubbleWindow()
         self.setup_window: Optional[ApiKeySetupWindow] = None
+        self.settings_window: Optional[SettingsWindow] = None
         self._is_shutting_down = False
 
         # Initialize automatic update controller
@@ -85,6 +88,9 @@ class KyaRayApplication:
         # Wire Qt signals to UI slots
         self._wire_signals()
 
+        # On-demand global Escape dismissal listener (active only while bubble is visible)
+        self.escape_listener = EscapeDismissListener(on_dismiss=self._cb_global_escape)
+
     # -------------------------------------------------------------------------
     # Orchestrator callbacks (called from background threads)
     # -------------------------------------------------------------------------
@@ -106,6 +112,13 @@ class KyaRayApplication:
     def _cb_dismiss(self):
         self.bridge.sig_dismiss.emit()
 
+    def _cb_global_escape(self):
+        """Called from EscapeDismissListener thread when Esc is pressed globally."""
+        if self.orchestrator and hasattr(self.orchestrator, "_handle_hotkey_dismiss"):
+            self.orchestrator._handle_hotkey_dismiss()
+        else:
+            self.bridge.sig_dismiss.emit()
+
     def _cb_startup_notice(self, status: str, message: str):
         self.bridge.sig_startup_notice.emit(status, message)
 
@@ -125,7 +138,10 @@ class KyaRayApplication:
         # UI -> App lifecycle and configuration
         self.window.exit_requested.connect(self.shutdown)
         self.window.setup_requested.connect(lambda: self.open_setup_window(is_update=True))
+        if hasattr(self.window, "settings_requested"):
+            self.window.settings_requested.connect(self.open_settings_window)
         self.window.update_requested.connect(self.open_update_window)
+        self.window.dismissed.connect(self._on_window_dismissed)
         self.update_controller.bridge.sig_handoff_started.connect(self._on_update_handoff_started)
         self.update_controller.bridge.sig_update_available_alert.connect(self._on_update_available_alert)
         self.qapp.aboutToQuit.connect(self.shutdown)
@@ -135,15 +151,18 @@ class KyaRayApplication:
     # -------------------------------------------------------------------------
     def _on_ui_generating(self, text: str, intent: str, run_id: Optional[int]):
         self.window.show_generating(text, intent=intent, run_id=run_id)
+        self.escape_listener.start()
 
     def _on_ui_chunk(self, chunk: str, run_id: Optional[int]):
         self.window.append_stream_chunk(chunk, run_id=run_id)
 
     def _on_ui_explanation(self, text: str, explanation: str, intent: str, run_id: Optional[int]):
         self.window.show_explanation(text, explanation, intent=intent, run_id=run_id)
+        self.escape_listener.start()
 
     def _on_ui_error(self, text: str, error: str, run_id: Optional[int]):
         self.window.show_error(text, error, run_id=run_id)
+        self.escape_listener.start()
         # If the key was invalid or revoked, pop open the setup window to allow replacing it
         err_lower = error.lower()
         if "authentication error" in err_lower or "missing groq api key" in err_lower or "invalid groq api key" in err_lower:
@@ -151,14 +170,26 @@ class KyaRayApplication:
 
     def _on_ui_no_selection(self, run_id: Optional[int]):
         self.window.show_no_selection(run_id=run_id)
+        self.escape_listener.start()
 
     def _on_ui_dismiss(self):
         self.window.dismiss()
 
+    def _on_window_dismissed(self):
+        self.escape_listener.stop()
+
     def _on_ui_startup_notice(self, status: str, message: str):
-        self.window.show_startup_notice(status, message)
+        self.window.show_startup_notice(
+            status,
+            message,
+            shortcut_hint=self._get_active_shortcut(),
+        )
+        if self.window.isVisible():
+            self.escape_listener.start()
         if status == "groq_unconfigured":
             self.open_setup_window(is_update=False)
+        elif status == "hotkey_conflict":
+            self.open_settings_window()
 
     # -------------------------------------------------------------------------
     # API Key Setup & Lifecycle Management
@@ -194,11 +225,50 @@ class KyaRayApplication:
         """Callback triggered when the user saves a verified API key."""
         if self.orchestrator and self.orchestrator.backend_manager:
             self.orchestrator.backend_manager.ensure_running()
+        active_shortcut = (
+            self.orchestrator.get_active_shortcut()
+            if self.orchestrator and hasattr(self.orchestrator, "get_active_shortcut")
+            else SHORTCUT_COMBINATION_NAME
+        )
         self.window.show_startup_notice(
             "ready",
-            "Groq API key verified and connected!\n\nHighlight text in any application and press Ctrl + Alt + Space.",
+            f"Groq API key verified and connected!\n\nHighlight text in any application and press {active_shortcut}.",
             popup=True,
+            shortcut_hint=active_shortcut,
         )
+        if self.window.isVisible():
+            self.escape_listener.start()
+
+    def open_settings_window(self):
+        """Displays the Shortcut Settings window centered on the active screen."""
+        if self.settings_window is None:
+            self.settings_window = SettingsWindow(
+                get_shortcut_fn=self._get_active_shortcut,
+                rebind_shortcut_fn=self._rebind_shortcut,
+            )
+        else:
+            self.settings_window.refresh_current_shortcut()
+
+        screen = QGuiApplication.primaryScreen()
+        if screen:
+            geo = screen.availableGeometry()
+            x = geo.center().x() - self.settings_window.width() // 2
+            y = geo.center().y() - self.settings_window.height() // 2
+            self.settings_window.move(max(10, x), max(10, y))
+
+        self.settings_window.show()
+        self.settings_window.raise_()
+        self.settings_window.activateWindow()
+
+    def _get_active_shortcut(self) -> str:
+        if self.orchestrator and hasattr(self.orchestrator, "get_active_shortcut"):
+            return self.orchestrator.get_active_shortcut()
+        return SHORTCUT_COMBINATION_NAME
+
+    def _rebind_shortcut(self, shortcut_text: str):
+        if self.orchestrator and hasattr(self.orchestrator, "rebind_shortcut"):
+            return self.orchestrator.rebind_shortcut(shortcut_text)
+        return False, "Orchestrator does not support shortcut rebinding."
 
     def _get_backend_pid(self) -> Optional[int]:
         """Returns the PID of the spawned FastAPI backend process if running."""
@@ -260,6 +330,8 @@ class KyaRayApplication:
         print("=" * 60 + "\n", flush=True)
 
         self.orchestrator.start(check_prereqs=check_prereqs)
+        active_shortcut = self._get_active_shortcut()
+        print(f"  * Active shortcut: {active_shortcut}", flush=True)
         self.check_first_launch_setup()
         self._write_readiness_handshake()
 
@@ -291,9 +363,20 @@ class KyaRayApplication:
         print(f"\n{APP_NAME} shutting down cleanly...", flush=True)
 
         try:
+            self.escape_listener.stop()
+        except Exception as e:
+            print(f"[Warning] Error stopping Escape listener: {e}", flush=True)
+
+        try:
             self.orchestrator.stop()
         except Exception as e:
             print(f"[Warning] Error stopping orchestrator: {e}", flush=True)
+
+        if self.settings_window is not None:
+            try:
+                self.settings_window.close()
+            except Exception:
+                pass
 
         try:
             self.update_controller.shutdown()
