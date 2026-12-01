@@ -91,17 +91,18 @@ def capture_selected_text(controller=None, timeout=0.25):
         time.sleep(0.015)
 
         # Temporarily release active modifier keys so active application registers clean 'Ctrl + C'
-        controller.release(keyboard.Key.alt)
-        controller.release(keyboard.Key.alt_l)
-        controller.release(keyboard.Key.alt_r)
-        if hasattr(keyboard.Key, "alt_gr"):
-            controller.release(keyboard.Key.alt_gr)
-        controller.release(keyboard.Key.shift)
-        controller.release(keyboard.Key.shift_l)
-        controller.release(keyboard.Key.shift_r)
-        controller.release(keyboard.Key.ctrl)
-        controller.release(keyboard.Key.ctrl_l)
-        controller.release(keyboard.Key.ctrl_r)
+        for mod_name in (
+            "alt", "alt_l", "alt_r", "alt_gr",
+            "shift", "shift_l", "shift_r",
+            "ctrl", "ctrl_l", "ctrl_r",
+            "cmd", "cmd_l", "cmd_r",
+        ):
+            mod_key = getattr(keyboard.Key, mod_name, None)
+            if mod_key is not None:
+                try:
+                    controller.release(mod_key)
+                except Exception:
+                    pass
 
         time.sleep(0.015)
 
