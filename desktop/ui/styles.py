@@ -10,32 +10,33 @@ Reference design:
 """
 
 PALETTE = {
-    # Outer container
-    "outer_bg": "#F0F1F4",
-    "outer_border": "#E1E4EA",
+    # Single-card translucent white surface with subtle blue border/glow
+    "outer_bg": "rgba(255, 255, 255, 246)",
+    "outer_border": "#B8CCF8",
 
-    # Inner card
+    # Inner card (kept for QSS/test compatibility)
     "bg_main": "#FFFFFF",
-    "inner_bg": "#FFFFFF",
-    "inner_border": "#E2E4E9",
-    "border": "#E2E4E9",
-    "border_light": "#F0F1F4",
-    "divider": "#F0F1F4",
+    "inner_bg": "transparent",
+    "inner_border": "transparent",
+    "border": "#E5EAF3",
+    "border_light": "#EDF1F8",
+    "divider": "#E5EAF3",
 
     # Cards and surfaces
-    "bg_card": "#F8F9FA",
-    "bg_card_hover": "#F1F3F4",
+    "bg_card": "#F8FAFC",
+    "bg_card_hover": "#F1F5FD",
 
     # Core brand colors
-    "primary": "#2563EB",
-    "primary_hover": "#1D4ED8",
-    "primary_active": "#1E40AF",
+    "primary": "#0B4CC2",
+    "primary_hover": "#093FA3",
+    "primary_active": "#073285",
+    "accent_yellow": "#FFC107",
 
     # Text hierarchy
     "text_primary": "#1F242F",       # Window title and major headers
-    "text_body": "#374151",          # Response body text
-    "text_secondary": "#5F6368",     # Sub-labels
-    "text_muted": "#8C93A0",         # Footer status ("Ready when you are.")
+    "text_body": "#1F2937",          # Response body text
+    "text_secondary": "#4B5563",     # Sub-labels
+    "text_muted": "#8C93A0",         # Footer status
 
     # Status & alerts
     "error": "#D93025",
@@ -44,22 +45,22 @@ PALETTE = {
     "success_bg": "#E6F4EA",
 
     # Intent Pill Badge
-    "pill_bg": "#EBF2FF",
-    "pill_fg": "#2563EB",
-    "pill_border": "#D2E3FC",
-    "pill_active_bg": "#2563EB",
+    "pill_bg": "#EDF3FF",
+    "pill_fg": "#0B4CC2",
+    "pill_border": "#D6E4FF",
+    "pill_active_bg": "#0B4CC2",
     "pill_active_fg": "#FFFFFF",
 
     # Action / Icon buttons (copy, resize)
-    "btn_bg": "#F3F4F6",
-    "btn_border": "#E5E7EB",
-    "btn_hover": "#E5E7EB",
-    "btn_active": "#D1D5DB",
+    "btn_bg": "#F3F6FC",
+    "btn_border": "#E1E8F5",
+    "btn_hover": "#E8EFFB",
+    "btn_active": "#DCE6F8",
 
     # Scrollbar
     "scrollbar_track": "transparent",
-    "scrollbar_thumb": "#D1D5DB",
-    "scrollbar_thumb_hover": "#9CA3AF",
+    "scrollbar_thumb": "#CBD5E1",
+    "scrollbar_thumb_hover": "#94A3B8",
 }
 
 LIGHT_THEME_QSS = f"""
@@ -68,18 +69,18 @@ QWidget {{
     color: {PALETTE["text_body"]};
 }}
 
-/* Outer Window Frame */
+/* Outer Window Frame (single translucent white card) */
 QFrame#containerFrame, QFrame#outerContainer {{
     background-color: {PALETTE["outer_bg"]};
-    border: 1px solid {PALETTE["outer_border"]};
-    border-radius: 16px;
+    border: 1.5px solid {PALETTE["outer_border"]};
+    border-radius: 18px;
 }}
 
-/* Inner Content Card */
+/* Inner Content Card (transparent inside single-card layout) */
 QFrame#innerCard {{
-    background-color: {PALETTE["inner_bg"]};
-    border: 1px solid {PALETTE["inner_border"]};
-    border-radius: 12px;
+    background-color: transparent;
+    border: none;
+    border-radius: 0px;
 }}
 
 /* Header Bar */
@@ -142,11 +143,11 @@ QFrame#divider {{
 QTextBrowser#responseBrowser {{
     background-color: transparent;
     border: none;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    font-size: 13.5px;
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif;
+    font-size: 15px;
     line-height: 1.55;
     color: {PALETTE["text_body"]};
-    padding: 2px 0px;
+    padding: 0px;
     selection-background-color: {PALETTE["pill_bg"]};
     selection-color: {PALETTE["pill_fg"]};
 }}
