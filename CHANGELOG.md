@@ -4,6 +4,19 @@ All notable changes to the Kya-Ray desktop application are documented in this fi
 
 ---
 
+## [Unreleased]
+
+### What's new
+- **Customizable global keyboard shortcuts (#12)**: Users can now customize the global activation shortcut (default: `Ctrl + Alt + Space`) via right-click $\to$ *Shortcut Settings...* on the assistant window, record a new modifier + key combination, apply it at runtime without restarting, or restore the default shortcut.
+- **Native Windows shortcut registration**: Replaced the passive `pynput` activation hook with Windows `RegisterHotKey` integrated into the PySide6 event loop (`QAbstractNativeEventFilter`), providing OS-level conflict detection (`ERROR_HOTKEY_ALREADY_REGISTERED` / `1409`), `MOD_NOREPEAT` repeat suppression, and atomic runtime rebinding with rollback on failure.
+- **Persistent user preferences**: Saved atomically in `%LOCALAPPDATA%\Kya-Ray\preferences.json` with schema validation and automatic fallback to `Ctrl + Alt + Space` if missing or corrupted.
+
+### Improvements
+- Added an on-demand `Escape` dismissal listener active only while the assistant window is visible, preserving global `Escape` dismissal without retaining a permanent low-level keyboard hook.
+- Updated clipboard selection capture to safely release Windows (`cmd`) modifier keys alongside `Ctrl`, `Alt`, and `Shift` before simulating `Ctrl + C`.
+
+---
+
 ## [1.0.0-beta.4] - 2026-11-24
 
 ### What's new
