@@ -42,8 +42,9 @@ from desktop.ai.client import (
     OllamaClient,
 )
 from desktop.core.capture import SelectionCapture, capture_selected_text
-from desktop.core.hotkey import HotkeyListener, is_space_key, is_shortcut_key
+from desktop.core.hotkey import HotkeyManager, WM_HOTKEY
 from desktop.core.orchestrator import AppOrchestrator
+from desktop.core.shortcut import parse_shortcut
 
 
 class TestCoreIntents(unittest.TestCase):
@@ -232,42 +233,46 @@ class TestCaptureAndHotkey(unittest.TestCase):
         mock_capture.return_value = ""
         self.assertEqual(cap.capture(), "")
 
-    def test_is_space_key(self):
-        from pynput.keyboard import Key, KeyCode
-        self.assertTrue(is_space_key(Key.space))
-        self.assertTrue(is_space_key(KeyCode(char=" ")))
-        self.assertFalse(is_space_key(Key.enter))
+    def test_shortcut_spec_space_key(self):
+        spec = parse_shortcut("Ctrl + Alt + Space")
+        self.assertEqual(spec.display_name, "Ctrl + Alt + Space")
+        self.assertEqual(spec.vk, 0x20)
 
-    def test_hotkey_listener_press_release(self):
-        from pynput.keyboard import Key
+    def test_hotkey_manager_wm_hotkey_trigger(self):
+        from ctypes import wintypes
+        import ctypes
+        from PySide6.QtWidgets import QApplication
 
+        qapp = QApplication.instance() or QApplication([])
         triggered = []
-        dismissed = []
 
-        listener = HotkeyListener(
+        class _MockUser32:
+            def RegisterHotKey(self, hwnd, hid, mods, vk):
+                return 1
+
+            def UnregisterHotKey(self, hwnd, hid):
+                return 1
+
+        mgr = HotkeyManager(
             on_trigger=lambda run_id: triggered.append(run_id),
-            on_dismiss=lambda: dismissed.append(True),
+            qapp=qapp,
+            user32_dll=_MockUser32(),
         )
+        ok, err = mgr.start("Ctrl + Alt + Space")
+        self.assertTrue(ok)
+        self.assertEqual(err, "")
 
-        # Press Ctrl + Alt + Space
-        listener._on_press(Key.ctrl)
-        listener._on_press(Key.alt)
-        listener._on_press(Key.space)
-
+        msg = wintypes.MSG()
+        msg.hWnd = mgr._hwnd
+        msg.message = WM_HOTKEY
+        msg.wParam = mgr._active_id
+        msg.lParam = 0
+        handled, _ = mgr._event_filter.nativeEventFilter(
+            b"windows_generic_MSG", ctypes.addressof(msg)
+        )
+        self.assertTrue(handled)
         self.assertEqual(triggered, [1])
-        self.assertTrue(listener.shortcut_triggered)
-
-        # Second press while held down should be debounced / latched
-        listener._on_press(Key.space)
-        self.assertEqual(triggered, [1])
-
-        # Release space -> latch reset
-        listener._on_release(Key.space)
-        self.assertFalse(listener.shortcut_triggered)
-
-        # Esc pressed -> triggers dismiss callback
-        listener._on_release(Key.esc)
-        self.assertEqual(dismissed, [True])
+        mgr.stop()
 
 
 class TestAppOrchestrator(unittest.TestCase):
