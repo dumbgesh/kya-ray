@@ -15,7 +15,7 @@ import sys
 from typing import Optional
 
 from PySide6.QtCore import QObject, QTimer, Signal
-from PySide6.QtGui import QGuiApplication
+from PySide6.QtGui import QGuiApplication, QIcon
 from PySide6.QtWidgets import QApplication
 
 from desktop.core.hotkey import EscapeDismissListener
@@ -25,7 +25,7 @@ from desktop.ui.settings_window import SettingsWindow
 from desktop.ui.setup_window import ApiKeySetupWindow
 from desktop.ui.update_controller import UpdateController
 from desktop.ui.update_window import UpdateWindow
-from desktop.utils.config import APP_NAME, APP_VERSION, SHORTCUT_COMBINATION_NAME
+from desktop.utils.config import APP_NAME, APP_VERSION, SHORTCUT_COMBINATION_NAME, get_asset_path
 from desktop.utils.credentials import has_stored_api_key
 from desktop.utils.logger import setup_safe_logging
 
@@ -63,6 +63,7 @@ class KyaRayApplication:
 
         self.bridge = AppSignalBridge()
         self.window = window or AssistantBubbleWindow()
+        self._configure_app_icon()
         self.setup_window: Optional[ApiKeySetupWindow] = None
         self.settings_window: Optional[SettingsWindow] = None
         self._is_shutting_down = False
@@ -90,6 +91,18 @@ class KyaRayApplication:
 
         # On-demand global Escape dismissal listener (active only while bubble is visible)
         self.escape_listener = EscapeDismissListener(on_dismiss=self._cb_global_escape)
+
+    def _configure_app_icon(self):
+        """Sets the official application icon on QApplication and the main window."""
+        for name in ("icon.ico", "icon.png"):
+            icon_path = get_asset_path(name)
+            if icon_path.exists():
+                icon = QIcon(str(icon_path))
+                if not icon.isNull():
+                    self.qapp.setWindowIcon(icon)
+                    if self.window is not None:
+                        self.window.setWindowIcon(icon)
+                    return
 
     # -------------------------------------------------------------------------
     # Orchestrator callbacks (called from background threads)
@@ -419,6 +432,13 @@ def run_embedded_backend(host: str = "127.0.0.1", port: int = 8000):
     from desktop.utils.logger import setup_safe_logging
 
     setup_safe_logging()
+
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("KyaRay.Desktop.Companion")
+        except Exception:
+            pass
     uvicorn.run(app, host=host, port=port, log_level="info")
 
 
@@ -449,6 +469,13 @@ def main():
         sys.exit(0)
 
     setup_safe_logging()
+
+    if sys.platform == "win32":
+        try:
+            import ctypes
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("KyaRay.Desktop.Companion")
+        except Exception:
+            pass
 
     # Recover any incomplete update transaction from a prior interrupted update.
     # If this instance was launched to perform post-update handshake validation,
