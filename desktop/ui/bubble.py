@@ -163,6 +163,7 @@ class AssistantBubbleWindow(QWidget):
     dismissed = Signal()
     exit_requested = Signal()
     setup_requested = Signal()
+    settings_requested = Signal()
     update_requested = Signal()
 
     def __init__(self, parent: Optional[QWidget] = None):
@@ -410,6 +411,8 @@ class AssistantBubbleWindow(QWidget):
         menu.addSeparator()
         setup_action = menu.addAction("Configure API Key...")
         setup_action.triggered.connect(self.setup_requested.emit)
+        settings_action = menu.addAction("Shortcut Settings...")
+        settings_action.triggered.connect(self.settings_requested.emit)
         update_action = menu.addAction("Check for Updates...")
         update_action.triggered.connect(self.update_requested.emit)
         menu.addSeparator()
@@ -585,13 +588,20 @@ class AssistantBubbleWindow(QWidget):
 
         self.adjust_window_height()
 
-    def show_startup_notice(self, status: str, message: str, popup: bool = True):
+    def show_startup_notice(
+        self,
+        status: str,
+        message: str,
+        popup: bool = True,
+        shortcut_hint: Optional[str] = None,
+    ):
         """Displays startup prerequisite notice if backend or model is unconfigured.
         Prepares notice content and opens window if popup is True or window was already active.
         """
         self._resize_timer.stop()
         self._current_text = ""
         self._current_response = message
+        hint = shortcut_hint or "Ctrl + Alt + Space"
 
         self.intent_badge.setVisible(False)
         self.loading_indicator.stop()
@@ -601,7 +611,7 @@ class AssistantBubbleWindow(QWidget):
             f"<div style='color: {title_color}; font-weight: bold; font-size: 14px;'>Prerequisite Notice ({status})</div>"
             f"<div style='color: {PALETTE['text_body']}; margin-top: 6px; font-size: 13px; white-space: pre-wrap;'>{message}</div>"
             f"<div style='color: {PALETTE['text_muted']}; margin-top: 8px; font-size: 12px;'>"
-            f"Kya-Ray is active in the background. Press <b>Ctrl + Alt + Space</b> once ready.</div>"
+            f"Kya-Ray is active in the background. Press <b>{hint}</b> once ready.</div>"
         )
         self.response_browser.setVisible(True)
         self.copy_btn.setEnabled(False)
