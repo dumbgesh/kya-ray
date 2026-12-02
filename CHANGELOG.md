@@ -4,16 +4,23 @@ All notable changes to the Kya-Ray desktop application are documented in this fi
 
 ---
 
-## [Unreleased]
+## [1.0.0-beta.5] - 2026-12-02
 
 ### What's new
+- **UI redesign & refreshed branding**: Rebuilt the assistant window as a single translucent-white rounded card (`806 × 438` reference proportions) with a subtle blue-tinted border and outer glow, official transparent `K/R` symbol and `Kya-Ray` wordmark header assets, inset dividers, a bottom-left golden-yellow accent mark, and a refreshed `Copy` action button.
+- **New application icon**: Generated a multi-resolution Windows `.ico` (`16`–`256` px) and `.png` from the official `K/R` brand symbol and configured `QApplication` window icon and Windows `AppUserModelID`.
 - **Customizable global keyboard shortcuts (#12)**: Users can now customize the global activation shortcut (default: `Ctrl + Alt + Space`) via right-click $\to$ *Shortcut Settings...* on the assistant window, record a new modifier + key combination, apply it at runtime without restarting, or restore the default shortcut.
 - **Native Windows shortcut registration**: Replaced the passive `pynput` activation hook with Windows `RegisterHotKey` integrated into the PySide6 event loop (`QAbstractNativeEventFilter`), providing OS-level conflict detection (`ERROR_HOTKEY_ALREADY_REGISTERED` / `1409`), `MOD_NOREPEAT` repeat suppression, and atomic runtime rebinding with rollback on failure.
 - **Persistent user preferences**: Saved atomically in `%LOCALAPPDATA%\Kya-Ray\preferences.json` with schema validation and automatic fallback to `Ctrl + Alt + Space` if missing or corrupted.
 
 ### Improvements
+- Improved dynamic height sizing and variable-length response scrolling with `15px` `Segoe UI` typography and clean scrollbar styling.
 - Added an on-demand `Escape` dismissal listener active only while the assistant window is visible, preserving global `Escape` dismissal without retaining a permanent low-level keyboard hook.
 - Updated clipboard selection capture to safely release Windows (`cmd`) modifier keys alongside `Ctrl`, `Alt`, and `Shift` before simulating `Ctrl + C`.
+
+### Notes
+- This is a beta release. You may encounter bugs.
+- A free Groq API key is required for AI features.
 
 ---
 
