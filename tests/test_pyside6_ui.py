@@ -189,10 +189,26 @@ class TestAssistantBubbleWindow(unittest.TestCase):
         self.assertEqual(len(dismiss_events), 2)
 
     def test_position_near_mouse(self):
-        self.window.position_near_mouse(100, 150)
-        pos = self.window.pos()
-        self.assertEqual(pos.x(), 115)
-        self.assertEqual(pos.y(), 165)
+        from unittest.mock import MagicMock, patch
+        from PySide6.QtCore import QRect
+
+        # Deterministic 1920x1080 screen: window fits at cursor + (15, 15)
+        wide_screen = MagicMock()
+        wide_screen.availableGeometry.return_value = QRect(0, 0, 1920, 1080)
+        with patch("desktop.ui.bubble.QGuiApplication.screenAt", return_value=wide_screen):
+            self.window.position_near_mouse(100, 150)
+            pos = self.window.pos()
+            self.assertEqual(pos.x(), 115)
+            self.assertEqual(pos.y(), 165)
+
+        # Narrow 800x600 screen (like CI offscreen): 806x438 window clamps both axes to (10, 10)
+        narrow_screen = MagicMock()
+        narrow_screen.availableGeometry.return_value = QRect(0, 0, 800, 600)
+        with patch("desktop.ui.bubble.QGuiApplication.screenAt", return_value=narrow_screen):
+            self.window.position_near_mouse(100, 150)
+            pos = self.window.pos()
+            self.assertEqual(pos.x(), 10)
+            self.assertEqual(pos.y(), 10)
 
     def test_dragging_interaction(self):
         self.window.show()
