@@ -67,8 +67,10 @@ class MockTestProvider(AIProvider):
 
 class TestBackendConfig(unittest.TestCase):
     def test_default_settings(self):
+        from version import __version__ as authoritative_version
+
         settings = get_settings()
-        self.assertEqual(settings.APP_VERSION, "1.0.0-beta.4")
+        self.assertEqual(settings.APP_VERSION, authoritative_version)
         self.assertGreaterEqual(settings.MAX_INPUT_LENGTH, 1000)
         self.assertTrue(hasattr(settings, "GROQ_MODEL"))
 
