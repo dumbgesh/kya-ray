@@ -4,7 +4,6 @@ desktop/core/capture.py - Selected text capture abstraction.
 Coordinates text extraction from the active window using desktop.utils.clipboard.
 """
 
-from typing import Optional
 from desktop.utils.clipboard import capture_selected_text as _capture_clipboard_selection
 
 
