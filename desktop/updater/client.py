@@ -7,7 +7,6 @@ pagination across release listings, and error categorization without throwing un
 """
 
 from dataclasses import dataclass
-import json
 import logging
 import re
 from typing import Any, Dict, List, Optional, Tuple, Union
