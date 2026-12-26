@@ -14,7 +14,6 @@ Coordinates the end-to-end update transaction:
 """
 
 import json
-import logging
 import os
 import shutil
 import subprocess
@@ -23,7 +22,7 @@ import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Callable, Iterable, List, Optional, Tuple, Union
+from typing import Callable, Iterable, Optional, Tuple, Union
 
 from desktop.updater.extractor import (
     ExtractorError,
@@ -39,7 +38,7 @@ from desktop.updater.models import (
     TransactionState,
 )
 from desktop.updater.process_manager import ProcessHandoff, ProcessShutdownError
-from desktop.updater.registry import RegistryError, RegistryManager
+from desktop.updater.registry import RegistryManager
 
 
 def default_install_dir() -> Path:
