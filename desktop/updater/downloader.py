@@ -6,7 +6,6 @@ cancellation tokens, safe atomic temporary file writes, path traversal preventio
 per-hop HTTPS redirect validation, and rigorous SHA-256 checksum verification.
 """
 
-from dataclasses import dataclass
 import hashlib
 import hmac
 import logging
