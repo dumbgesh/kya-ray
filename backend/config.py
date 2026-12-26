@@ -4,14 +4,13 @@ backend/config.py - Centralized configuration and environment settings for backe
 
 import os
 import sys
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, List, Optional
 
 try:
     from version import APP_VERSION
 except ImportError:
-    APP_VERSION = "1.0.0-beta.4"
+    APP_VERSION = "1.0.0-beta.5"
 
 
 def get_env_file_candidates() -> List[Path]:
