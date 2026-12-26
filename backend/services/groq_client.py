@@ -10,7 +10,7 @@ Features:
 """
 
 import time
-from typing import Any, AsyncIterator, Dict, List, Optional
+from typing import AsyncIterator, Dict, List, Optional
 
 import groq
 from groq import AsyncGroq
