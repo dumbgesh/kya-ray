@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 import difflib
 import json
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, Optional, Tuple
 
 CORE_INTENTS = ("-explain", "-summarize", "-code", "-create")
 
