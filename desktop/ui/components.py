@@ -14,7 +14,6 @@ from PySide6.QtCore import Qt, Signal, QTimer, QRectF, QPointF, QSize
 from PySide6.QtGui import QPainter, QPainterPath, QPen, QBrush, QColor, QFont, QFontMetrics
 from PySide6.QtWidgets import (
     QFrame,
-    QHBoxLayout,
     QLabel,
     QPushButton,
     QSizeGrip,
