@@ -9,12 +9,11 @@ Provides secure extraction of downloaded release archives with multi-layered def
 5. Structural payload verification (Kya-Ray.exe existence, PE header, runtime layout).
 """
 
-import os
 import shutil
 import stat
 import zipfile
 from pathlib import Path
-from typing import Optional, Set, Tuple
+from typing import Optional, Set
 
 
 class ExtractorError(Exception):
