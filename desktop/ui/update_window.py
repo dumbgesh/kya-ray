@@ -12,7 +12,6 @@ Matches Kya-Ray's floating card design system:
 - Full Qt signal integration with UpdateController.
 """
 
-from pathlib import Path
 from typing import Optional
 
 from PySide6.QtCore import QPoint, Qt
@@ -30,10 +29,9 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from desktop.ui.styles import LIGHT_THEME_QSS, PALETTE
+from desktop.ui.styles import LIGHT_THEME_QSS
 from desktop.ui.update_controller import (
     DownloadProgress,
-    DownloadResult,
     UpdateCheckResult,
     UpdateController,
     UpdateUIState,
