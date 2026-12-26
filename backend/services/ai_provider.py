@@ -7,7 +7,7 @@ GroqCloud, local Ollama, Anthropic, Gemini, or OpenAI.
 
 from abc import ABC, abstractmethod
 from typing import Any, AsyncIterator, Dict, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel
 
 
 class AIResponse(BaseModel):
