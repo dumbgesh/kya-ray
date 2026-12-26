@@ -18,7 +18,7 @@ import sys
 from typing import Optional
 
 from PySide6.QtCore import QPoint, QSize, Qt, Signal, QTimer
-from PySide6.QtGui import QColor, QFont, QGuiApplication, QKeySequence, QPixmap, QShortcut
+from PySide6.QtGui import QColor, QGuiApplication, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -43,10 +43,7 @@ from desktop.ui.styles import LIGHT_THEME_QSS, PALETTE
 from desktop.utils.config import (
     DEFAULT_WINDOW_HEIGHT,
     DEFAULT_WINDOW_WIDTH,
-    MAX_WINDOW_HEIGHT,
     get_asset_path,
-    MAX_WINDOW_WIDTH,
-    MIN_WINDOW_HEIGHT,
     MIN_WINDOW_WIDTH,
     get_mouse_position,
 )
