@@ -3,7 +3,6 @@ desktop/utils/configure_api_key.py - Interactive CLI/Helper for configuring GROQ
 Ensures beta testers can easily configure their Groq credentials without manually editing files.
 """
 
-import os
 import sys
 from pathlib import Path
 
