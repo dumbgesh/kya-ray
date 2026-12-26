@@ -17,7 +17,7 @@ import time
 from typing import Optional, Tuple
 
 from desktop.ai.backend_client import BackendClient
-from desktop.utils.config import BACKEND_BASE_URL, BACKEND_HOST, BACKEND_PORT
+from desktop.utils.config import BACKEND_HOST, BACKEND_PORT
 
 
 class BackendProcessManager:
