@@ -4,7 +4,8 @@ backend/main.py - Main entrypoint for Kya-Ray Cloud Backend.
 Runs the FastAPI application exposing REST and streaming endpoints.
 """
 
-from fastapi import FastAPI, Request, status
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
@@ -13,12 +14,28 @@ from backend.routes.ai import router as ai_router, get_ai_provider
 
 settings = get_settings()
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Manages backend startup and clean AI provider shutdown."""
+    yield
+    provider = get_ai_provider()
+    if hasattr(provider, "close"):
+        try:
+            close_res = provider.close()
+            if hasattr(close_res, "__await__"):
+                await close_res
+        except Exception:
+            pass
+
+
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     description="High-performance cloud AI inference backend for Kya-Ray desktop companion.",
     docs_url="/docs",
     redoc_url="/redoc",
+    lifespan=lifespan,
 )
 
 class HostValidationMiddleware:
@@ -75,19 +92,6 @@ async def health_check():
         "groq_configured": provider.is_configured(),
         "model": settings.GROQ_MODEL,
     }
-
-
-@app.on_event("shutdown")
-async def shutdown_event():
-    """Cleanly closes AI provider client and connection pools upon backend termination."""
-    provider = get_ai_provider()
-    if hasattr(provider, "close"):
-        try:
-            close_res = provider.close()
-            if hasattr(close_res, "__await__"):
-                await close_res
-        except Exception:
-            pass
 
 
 if __name__ == "__main__":
