@@ -14,8 +14,8 @@ Provides a polished, native graphical setup interface matching the Kya-Ray desig
 import threading
 from typing import Optional
 
-from PySide6.QtCore import QPoint, QSize, Qt, Signal
-from PySide6.QtGui import QColor, QDesktopServices, QKeySequence, QShortcut
+from PySide6.QtCore import QPoint, Qt, Signal
+from PySide6.QtGui import QColor, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -28,8 +28,8 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from desktop.ui.styles import LIGHT_THEME_QSS, PALETTE
-from desktop.utils.credentials import get_stored_api_key, store_api_key
+from desktop.ui.styles import LIGHT_THEME_QSS
+from desktop.utils.credentials import store_api_key
 from desktop.utils.validator import validate_groq_api_key
 
 
