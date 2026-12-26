@@ -15,17 +15,15 @@ from typing import Callable, Optional, Union
 
 from PySide6.QtCore import QObject, Signal
 
-from desktop.updater.checker import UpdateChecker, get_current_version
+from desktop.updater.checker import UpdateChecker
 from desktop.updater.cli import launch_detached_updater
 from desktop.updater.downloader import (
     DownloadProgress,
     DownloadResult,
     DownloadStatus,
-    ReleaseAsset,
     UpdateDownloader,
 )
 from desktop.updater.models import (
-    ReleaseInfo,
     UpdateCheckResult,
     UpdateCheckStatus,
 )
